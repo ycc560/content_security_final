@@ -1,0 +1,21 @@
+# Frontend build and dependencies
+frontend/node_modules/
+frontend/dist/
+
+# Backend Python caches and virtual environments
+content_security/attendance_ai/__pycache__/
+content_security/attendance_ai/.venv/
+*.pyc
+
+# Backend generated data and temporary exports
+content_security/attendance_ai/data/
+
+# Temporary extracted archives
+.tmp_docx/
+.tmp_pptx/
+
+# IDE files
+.idea/
+
+# Archives
+*.zip

@@ -1,0 +1,23 @@
+/* 全局样式重置与基础样式 */
+/* 覆盖 Element Plus 默认的全局主题色为粉蓝体系 */
+:root {
+  /* 主要的深粉色 (用来替换原来的默认蓝色) */
+  --el-color-primary: #db7093; 
+  
+  /* 悬停和激活时的浅粉色阶梯 */
+  --el-color-primary-light-3: #e69ab0;
+  --el-color-primary-light-5: #f0b7c7;
+  --el-color-primary-light-7: #f7d4de;
+  --el-color-primary-light-9: #fcecf0; /* 最浅的背景粉 */
+  
+  /* 按下时的深粉色 */
+  --el-color-primary-dark-2: #c46484;
+}
+
+/* 给整个内部系统铺上一个极淡的“粉蓝渐变”底色 */
+body {
+  margin: 0;
+  /* 左上角极淡的粉色，渐变到右下角极淡的蓝色 */
+  background: linear-gradient(135deg, #fff0f5 0%, #f0f8ff 100%); 
+  color: #333;
+}
