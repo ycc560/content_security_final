@@ -87,7 +87,7 @@
           <div v-else class="result-detail">
             <!-- 活体检测状态：is_live 为 true 显示绿色，否则红色警告 -->
             <el-alert
-              :title="latestResult.is_live ? '活体检测：通过 ✓' : '活体检测：未通过 ✗（疑似照片攻击）'"
+              :title="livenessAlertTitle"
               :type="latestResult.is_live ? 'success' : 'error'"
               show-icon
               :closable="false"
@@ -95,6 +95,15 @@
             />
 
             <el-descriptions :column="1" border class="info-descriptions">
+              <el-descriptions-item
+                v-if="latestResult.live_score != null && latestResult.live_score !== undefined"
+                label="活体分数"
+              >
+                {{ (Number(latestResult.live_score) * 100).toFixed(1) }}%
+                <span v-if="latestResult.attack_risk != null" class="sub-hint">
+                  （攻击风险 {{ (Number(latestResult.attack_risk) * 100).toFixed(1) }}%）
+                </span>
+              </el-descriptions-item>
               <el-descriptions-item label="学号">
                 {{ latestResult.student_id || '未识别' }}
               </el-descriptions-item>
@@ -193,6 +202,17 @@ const statusTagType = computed(() => {
     fail: 'danger',
   }
   return map[captureStatus.value]
+})
+
+/** 活体结论文案：与后端统一管线（照片 / 屏摄含视频翻拍）一致 */
+const livenessAlertTitle = computed(() => {
+  const r = latestResult.value
+  if (!r) return ''
+  if (r.is_live) return '活体检测：通过 ✓'
+  const hint = Array.isArray(r.liveness_reasons) && r.liveness_reasons.length
+    ? `（线索：${r.liveness_reasons.join('、')}）`
+    : ''
+  return `活体检测：未通过 ✗（疑似照片或屏摄/视频翻拍）${hint}`
 })
 
 // ===================== 摄像头控制 =====================
@@ -426,6 +446,12 @@ onUnmounted(() => {
 
 .liveness-alert {
   margin-bottom: 16px;
+}
+
+.sub-hint {
+  margin-left: 6px;
+  color: #909399;
+  font-size: 12px;
 }
 
 .info-descriptions {

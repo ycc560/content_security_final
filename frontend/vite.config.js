@@ -16,7 +16,8 @@ export default defineConfig({
     // 开发环境代理：将 /api 请求转发到后端服务，解决跨域问题
     proxy: {
       '/api': {
-        target: 'http://localhost:5000',
+        // 与 Flask 默认监听一致；用 127.0.0.1 减少 Windows 上 localhost→IPv6 解析异常
+        target: 'http://127.0.0.1:5000',
         changeOrigin: true,
       },
     },

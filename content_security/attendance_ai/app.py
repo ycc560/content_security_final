@@ -17,6 +17,8 @@ from ai_core import (
     read_image_from_bytes,
     save_image,
 )
+import config as app_config
+from liveness import analyze_liveness
 from config import CROP_DIR, RESULT_DIR, UPLOAD_DIR
 from db import get_conn, init_db
 
@@ -476,6 +478,28 @@ def check_attendance():
     emotion_result = analyze_emotion(face_img)
     current_time = now_str()
 
+    try:
+        liv = analyze_liveness(
+            face_img,
+            full_bgr=img,
+            cfg=app_config,
+            face_box_full=largest_face["box"],
+        )
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        liv = {
+            "is_live": False,
+            "live_score": 0.0,
+            "attack_risk": 1.0,
+            "reasons": ["liveness_internal_error"],
+            "skipped": False,
+        }
+    is_live = bool(liv.get("is_live", True))
+    live_score = float(liv.get("live_score", 1.0))
+    attack_risk = float(liv.get("attack_risk", 0.0))
+    liv_reasons = liv.get("reasons") or []
+
     conn = get_conn()
     student_rows = conn.execute(
         """
@@ -493,11 +517,19 @@ def check_attendance():
         except Exception:
             match = None
 
-    is_live = True
-    status = "success" if match else "fail"
+    # 活体与身份同时满足才记为考勤成功（同一套呈现式攻击检测管线）
+    status = "success" if (match and is_live) else "fail"
     student_id = match["student_id"] if match else None
     student_name = match["name"] if match else None
-    liveness_check = "passed" if is_live else "failed"
+
+    if liv.get("skipped"):
+        liveness_check = "skipped"
+    elif is_live:
+        liveness_check = "passed"
+    else:
+        tail = ",".join(liv_reasons) if liv_reasons else "failed"
+        liveness_check = ("failed:" + tail)[:200]
+
     confidence = match["confidence"] if match else None
 
     conn.execute(
@@ -542,9 +574,19 @@ def check_attendance():
     conn.commit()
     conn.close()
 
-    msg = "考勤成功" if match else "人脸比对失败"
+    if not match:
+        msg = "人脸比对失败"
+    elif not is_live:
+        msg = "活体检测未通过（疑似照片或屏摄翻拍）"
+    else:
+        msg = "考勤成功"
+
     return ok({
         "is_live": is_live,
+        "live_score": round(live_score, 4),
+        "attack_risk": round(attack_risk, 4),
+        "liveness_reasons": liv_reasons,
+        "liveness_skipped": bool(liv.get("skipped")),
         "student_id": student_id,
         "student_name": student_name,
         "emotion": emotion_result["emotion"],
